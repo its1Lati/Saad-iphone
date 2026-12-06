@@ -6155,6 +6155,233 @@ document.addEventListener('click',function(event){
       return await exportMediaToData(state);
     }
 
+
+    /* ---------- Public package export: index.html + media/ folder, delivered as one ZIP ---------- */
+    const _crcTable = (() => {
+      const t = new Uint32Array(256);
+      for (let n = 0; n < 256; n++) {
+        let c = n;
+        for (let k = 0; k < 8; k++) c = (c & 1) ? (0xEDB88320 ^ (c >>> 1)) : (c >>> 1);
+        t[n] = c >>> 0;
+      }
+      return t;
+    })();
+
+    async function crc32OfBlob(blob) {
+      let c = 0xFFFFFFFF;
+      const CH = 4 * 1048576;
+      for (let off = 0; off < blob.size; off += CH) {
+        const buf = new Uint8Array(await blob.slice(off, Math.min(off + CH, blob.size)).arrayBuffer());
+        for (let i = 0; i < buf.length; i++) c = _crcTable[(c ^ buf[i]) & 255] ^ (c >>> 8);
+      }
+      return (c ^ 0xFFFFFFFF) >>> 0;
+    }
+
+    async function buildZipBlob(entries, onProgress) {
+      const enc = new TextEncoder();
+      const d = new Date();
+      const dosTime = (d.getHours() << 11) | (d.getMinutes() << 5) | (d.getSeconds() >> 1);
+      const dosDate = ((d.getFullYear() - 1980) << 9) | ((d.getMonth() + 1) << 5) | d.getDate();
+      const parts = [];
+      const central = [];
+      let offset = 0;
+      for (let idx = 0; idx < entries.length; idx++) {
+        const e = entries[idx];
+        const nameBytes = enc.encode(e.name);
+        const crc = await crc32OfBlob(e.blob);
+        const size = e.blob.size;
+        const lh = new DataView(new ArrayBuffer(30));
+        lh.setUint32(0, 0x04034b50, true);
+        lh.setUint16(4, 20, true);
+        lh.setUint16(6, 0x0800, true);
+        lh.setUint16(8, 0, true);
+        lh.setUint16(10, dosTime, true);
+        lh.setUint16(12, dosDate, true);
+        lh.setUint32(14, crc, true);
+        lh.setUint32(18, size, true);
+        lh.setUint32(22, size, true);
+        lh.setUint16(26, nameBytes.length, true);
+        lh.setUint16(28, 0, true);
+        parts.push(lh.buffer, nameBytes, e.blob);
+        const ch = new DataView(new ArrayBuffer(46));
+        ch.setUint32(0, 0x02014b50, true);
+        ch.setUint16(4, 20, true);
+        ch.setUint16(6, 20, true);
+        ch.setUint16(8, 0x0800, true);
+        ch.setUint16(10, 0, true);
+        ch.setUint16(12, dosTime, true);
+        ch.setUint16(14, dosDate, true);
+        ch.setUint32(16, crc, true);
+        ch.setUint32(20, size, true);
+        ch.setUint32(24, size, true);
+        ch.setUint16(28, nameBytes.length, true);
+        ch.setUint32(42, offset, true);
+        central.push(ch.buffer, nameBytes);
+        offset += 30 + nameBytes.length + size;
+        if (offset > 4000000000) throw new Error('package too large');
+        if (onProgress) onProgress(idx + 1, entries.length);
+      }
+      let cdSize = 0;
+      central.forEach((c) => { cdSize += c.byteLength !== undefined ? c.byteLength : c.length; });
+      const eocd = new DataView(new ArrayBuffer(22));
+      eocd.setUint32(0, 0x06054b50, true);
+      eocd.setUint16(8, entries.length, true);
+      eocd.setUint16(10, entries.length, true);
+      eocd.setUint32(12, cdSize, true);
+      eocd.setUint32(16, offset, true);
+      return new Blob([...parts, ...central, eocd.buffer], { type: 'application/zip' });
+    }
+
+    function mediaExtFor(blob) {
+      const t = (blob.type || '').toLowerCase();
+      const map = {
+        'image/jpeg': 'jpg', 'image/jpg': 'jpg', 'image/png': 'png', 'image/gif': 'gif', 'image/webp': 'webp',
+        'image/heic': 'heic', 'image/heif': 'heif', 'image/svg+xml': 'svg', 'image/avif': 'avif',
+        'video/mp4': 'mp4', 'video/quicktime': 'mov', 'video/webm': 'webm', 'video/x-m4v': 'm4v', 'video/3gpp': '3gp',
+        'audio/mpeg': 'mp3', 'audio/mp3': 'mp3', 'audio/mp4': 'm4a', 'audio/x-m4a': 'm4a', 'audio/aac': 'aac',
+        'audio/wav': 'wav', 'audio/x-wav': 'wav', 'audio/ogg': 'ogg', 'audio/webm': 'weba'
+      };
+      return map[t] || 'bin';
+    }
+
+    function makeMediaCollector() {
+      const byId = new Map();   // id -> path
+      const files = [];         // {name, blob}
+      return {
+        files,
+        add(id, blob) {
+          if (byId.has(id)) return byId.get(id);
+          const safe = String(id).replace(/[^A-Za-z0-9_-]/g, '');
+          const path = 'media/' + safe + '.' + mediaExtFor(blob);
+          byId.set(id, path);
+          files.push({ name: path, blob });
+          return path;
+        }
+      };
+    }
+
+    async function mapStateMedia(node, collector) {
+      if (typeof node === 'string') {
+        if (node.startsWith(MEDIA_REF)) {
+          const key = node.slice(MEDIA_REF.length);
+          try {
+            const blob = await idbGet('media', key);
+            return blob ? collector.add(key, blob) : '';
+          } catch (e) { return ''; }
+        }
+        if (node.startsWith('blob:')) {
+          try {
+            const id = _blobUrlToKey.get(node) || ('b' + node.slice(-12));
+            const blob = await (await fetch(node)).blob();
+            return collector.add(id, blob);
+          } catch (e) { return ''; }
+        }
+        if (node.startsWith('data:') && node.length > MEDIA_MIN_LEN) {
+          let id = _dataUrlToKey.get(node);
+          if (!id) id = newMediaKey();
+          try { return collector.add(id, dataUrlToBlob(node)); } catch (e) { return node; }
+        }
+        return node;
+      }
+      if (Array.isArray(node)) {
+        const out = [];
+        for (const n of node) out.push(await mapStateMedia(n, collector));
+        return out;
+      }
+      if (node && typeof node === 'object') {
+        const out = {};
+        for (const k of Object.keys(node)) out[k] = await mapStateMedia(node[k], collector);
+        return out;
+      }
+      return node;
+    }
+
+    async function getLatestStateForPackage(collector) {
+      try {
+        await flushAndWait();
+        if (_lastSaveOk) {
+          const rec = await idbGet('state', 'main');
+          if (rec && rec.data) return mergeWithDefaults(await mapStateMedia(rec.data, collector));
+        }
+      } catch (e) { console.error('IDB package read failed, using live state', e); }
+      return await mapStateMedia(state, collector);
+    }
+
+    async function runPublicPackageExport() {
+      openModal(`
+        <div class="modal-title">نسخة عامة للنشر</div>
+        <div id="exportStatus" style="text-align:center;font-size:14px;line-height:1.8;padding:8px 4px;">جاري تجهيز الملفات... لا تغلق الصفحة.</div>
+        <div class="modal-actions" id="exportActions">
+          <button type="button" class="btn-secondary" onclick="closeModal()">إغلاق</button>
+        </div>
+      `);
+      const setStatus = (t) => { const el = document.getElementById('exportStatus'); if (el) el.textContent = t; };
+      try {
+        const collector = makeMediaCollector();
+        const exported = await getLatestStateForPackage(collector);
+        setStatus('جاري بناء الصفحة...');
+        const serializedState = JSON.stringify(exported).replace(/</g, '\\u003c');
+        const docHtml = await getPristinePageSource();
+        const a1 = docHtml.indexOf('const EMBEDDED_STATE = ');
+        const a2 = docHtml.indexOf(';\n    const EMBEDDED_SAVED_AT', a1);
+        if (a1 < 0 || a2 < 0) throw new Error('marker not found');
+        let out = docHtml.slice(0, a1) + 'const EMBEDDED_STATE = ' + serializedState + docHtml.slice(a2);
+        out = out.replace(/const EMBEDDED_SAVED_AT = \d+;/, () => 'const EMBEDDED_SAVED_AT = ' + Date.now() + ';');
+        out = out.replace(/const READ_ONLY = (?:true|false);/, () => 'const READ_ONLY = true;');
+        const htmlBlob = new Blob([out], { type: 'text/html;charset=utf-8' });
+        const entries = [{ name: 'index.html', blob: htmlBlob }, ...collector.files];
+        const zip = await buildZipBlob(entries, (i, n) => { if (i % 5 === 0 || i === n) setStatus('جاري تجميع الملفات ' + i + ' / ' + n); });
+
+        if (_exportUrl) { try { URL.revokeObjectURL(_exportUrl); } catch (e) {} }
+        _exportUrl = URL.createObjectURL(zip);
+        const d = new Date();
+        const pad = (n) => String(n).padStart(2, '0');
+        const fname = 'saad-iphone-PUBLIC-' + d.getFullYear() + pad(d.getMonth() + 1) + pad(d.getDate()) + '-' + pad(d.getHours()) + pad(d.getMinutes()) + '.zip';
+        try { _exportFile = new File([zip], fname, { type: 'application/zip' }); } catch (e) { _exportFile = null; }
+
+        const totalMb = (zip.size / 1048576).toFixed(1);
+        const biggest = collector.files.reduce((m, f) => Math.max(m, f.blob.size), 0);
+        const bigCount = collector.files.filter((f) => f.blob.size > 25 * 1048576).length;
+        let note = 'الحزمة جاهزة: index.html (' + (htmlBlob.size / 1048576).toFixed(2) + ' MB) + مجلد media يحوي ' + collector.files.length + ' ملف. الحجم الكلي ' + totalMb + ' MB. فك الضغط بعد الحفظ ثم ارفع index.html ومجلد media.';
+        if (biggest > 100 * 1048576) note += ' تحذير: يوجد ملف أكبر من 100 MB ولا يقبله GitHub.';
+        else if (bigCount) note += ' تنبيه: ' + bigCount + ' ملف أكبر من 25 MB، ورفعه من موقع GitHub في المتصفح لا يقبل ذلك، استخدم Git أو GitHub Desktop أو Working Copy.';
+        setStatus(note);
+
+        const actions = document.getElementById('exportActions');
+        if (!actions) return;
+        actions.innerHTML = '';
+        const canShare = !!(_exportFile && navigator.canShare && navigator.canShare({ files: [_exportFile] }) && navigator.share);
+        if (canShare) {
+          const shareBtn = document.createElement('button');
+          shareBtn.type = 'button';
+          shareBtn.className = 'btn-primary';
+          shareBtn.textContent = 'حفظ / مشاركة الحزمة';
+          shareBtn.addEventListener('click', async () => {
+            try { await navigator.share({ files: [_exportFile], title: fname }); }
+            catch (e) { if (e && e.name !== 'AbortError') setStatus('تعذرت المشاركة، استخدم زر التنزيل المباشر.'); }
+          });
+          actions.appendChild(shareBtn);
+        }
+        const link = document.createElement('a');
+        link.href = _exportUrl;
+        link.download = fname;
+        link.className = canShare ? 'btn-secondary' : 'btn-primary';
+        link.style.cssText = 'display:inline-flex;align-items:center;justify-content:center;text-decoration:none;';
+        link.textContent = 'تنزيل مباشر';
+        actions.appendChild(link);
+        const closeBtn = document.createElement('button');
+        closeBtn.type = 'button';
+        closeBtn.className = 'btn-secondary';
+        closeBtn.textContent = 'إغلاق';
+        closeBtn.addEventListener('click', closeModal);
+        actions.appendChild(closeBtn);
+      } catch (e) {
+        console.error('Package export failed', e);
+        const el = document.getElementById('exportStatus');
+        if (el) el.textContent = 'تعذر تجهيز الحزمة. حاول مرة أخرى.';
+      }
+    }
+
     async function getPristinePageSource() {
       // Prefer the original page source (clean); fall back to the live DOM
       try {
@@ -6190,7 +6417,7 @@ document.addEventListener('click',function(event){
     function downloadStandaloneSnapshot() {
       openModal(`
         <div class="modal-title">حفظ نسخة HTML</div>
-        <div style="text-align:center;font-size:14px;line-height:1.8;padding:8px 4px;">اختر نوع النسخة:<br>• <b>نسخة كاملة</b>: نسخة احتياطية قابلة للتعديل.<br>• <b>نسخة عامة</b>: للقراءة فقط، تصلح للنشر لأصدقائك.</div>
+        <div style="text-align:center;font-size:14px;line-height:1.8;padding:8px 4px;">اختر نوع النسخة:<br>• <b>نسخة كاملة</b>: نسخة احتياطية قابلة للتعديل.<br>• <b>نسخة عامة</b>: للقراءة فقط، حزمة ZIP فيها index.html ومجلد media للنشر على GitHub Pages.</div>
         <div class="modal-actions">
           <button type="button" class="btn-primary" onclick="runStandaloneExport(false)">نسخة كاملة (احتياطية)</button>
           <button type="button" class="btn-secondary" onclick="runStandaloneExport(true)">نسخة عامة (للقراءة فقط)</button>
@@ -6200,6 +6427,7 @@ document.addEventListener('click',function(event){
     }
 
     async function runStandaloneExport(readOnlyCopy) {
+      if (readOnlyCopy) return runPublicPackageExport();
       openModal(`
         <div class="modal-title">حفظ نسخة HTML</div>
         <div id="exportStatus" style="text-align:center;font-size:14px;line-height:1.8;padding:8px 4px;">جاري تجهيز الملف... قد يستغرق ذلك بعض الوقت إذا كانت هناك صور أو فيديوهات كبيرة.</div>
