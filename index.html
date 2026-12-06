@@ -2915,6 +2915,7 @@ document.addEventListener('click',function(event){
     /* ==================== PERSISTENCE ENGINE (IndexedDB + fallbacks) ==================== */
     const EMBEDDED_STATE = {"unlocked":true,"wallpaper":"","wallpaperType":"image","customAudioUrl":"","customTime":"","customDate":"","customHijri":"","weather":{"city":"الخبر","temp":"21°","desc":"صافي غالباً • الليل","icon":"🌙"},"music":{"title":"فاكرني - هيفا","hint":"مشغّل صوتي • فاكرني - هيفا"},"whatsapp":{"search":"","chats":[{"id":"wa-1796193229180","name":"الوالد 🌹","isGroup":false,"members":["الوالد 🌹","القائد","سعد (أنا)"],"speaker":"الوالد 🌹","banned":true,"time":"7:42 PM","avatar":"","avatarColor":"#b45309","messages":[{"id":"m-1796312544740","sender":"الوالد 🌹","text":"سعد","time":"PM 4:32","image":"","video":""},{"id":"m-1796312555409","sender":"الوالد 🌹","text":"بعد شوي بيجون عمال خلك منتبه لجوالك","time":"PM 4:33","image":"","video":""},{"id":"m-1796312559343","type":"call","sender":"الوالد 🌹","callTitle":"Voice call","callStatus":"No answer","text":"Voice call • No answer","time":"PM 4:33","image":"","video":""}]},{"id":"wa-1796193211092","name":"راكان","isGroup":false,"members":["راكان","سعد (أنا)"],"speaker":"راكان","banned":false,"time":"الآن","avatar":"","avatarColor":"#047857","messages":[{"id":"m-1796312606732","sender":"سعد (أنا)","text":"وينك ؟","time":"AM 2:20","image":"","video":""},{"id":"m-1796312620117","sender":"سعد (أنا)","text":"نحتريك تجي عشان نلعب","time":"AM 2:20","image":"","video":""},{"id":"m-1796312674791","sender":"راكان","text":"اصبر ابوي فصل السلك","time":"AM 2:21","image":"","video":""},{"id":"m-1796312733521","sender":"سعد (أنا)","text":"ياخي قلت لك مليون مره اضربه تعبتني","time":"AM 2:22","image":"","video":""},{"id":"m-1796312761742","sender":"سعد (أنا)","text":"انا عندي خبره بالمواضيع ذي","time":"AM 2:22","image":"","video":""},{"id":"m-1796312809247","sender":"راكان","text":"لا حرام مسكين","time":"2:24","image":"","video":""}]},{"id":"wa-1796193206825","name":"جبران","isGroup":false,"members":["جبران","سعد (أنا)"],"speaker":"سعد (أنا)","banned":false,"time":"الآن","avatar":"","avatarColor":"#1d4ed8","messages":[{"id":"m-1796312842415","sender":"سعد (أنا)","text":"طيب سلح الهاسكي يالامير","time":"PM 10:13","image":"","video":""},{"id":"m-1796312854416","sender":"جبران","text":"اكله","time":"PM 10:13","image":"","video":""},{"id":"m-1796312870124","sender":"سعد (أنا)","text":"ابشر","time":"PM 10:13","image":"","video":""}]},{"id":"wa-1796193189839","name":"دحوم","isGroup":false,"members":["دحوم","سعد (أنا)"],"speaker":"سعد (أنا)","banned":true,"bannedText":"قام دحوم بحظر سعد.","time":"الآن","avatar":"","avatarColor":"#be123c","messages":[{"id":"m-1796312951910","sender":"سعد (أنا)","text":"الو","time":"AM 12:23","image":"","video":""},{"id":"m-1796312956227","sender":"سعد (أنا)","text":"عطني حسابك بستيم","time":"AM 12:23","image":"","video":""},{"id":"m-1796312960347","sender":"سعد (أنا)","text":"بسرعه اخلص","time":"AM 12:23","image":"","video":""}]},{"id":"wa-1796193185221","name":"ماجي","isGroup":false,"members":["ماجي","سعد (أنا)"],"speaker":"سعد (أنا)","banned":true,"time":"الآن","avatar":"","avatarColor":"#7e22ce","messages":[{"id":"m-1796313052299","sender":"ماجي","text":"تعال عندنا دربكه ووناسه","time":"الآن","image":"","video":""}]},{"id":"wa-1796193170935","name":"ميش","isGroup":false,"members":["ميش","سعد (أنا)"],"speaker":"سعد (أنا)","banned":false,"time":"الآن","avatar":"","avatarColor":"#b45309","messages":[{"id":"m-1796313072545","sender":"ميش","text":"ولد ثنتين ماصارت تكفيني","time":"PM 7:42","image":"","video":""},{"id":"m-1796313111436","sender":"سعد (أنا)","text":"اقطعها ازين لك","time":"PM 7:43","image":"","video":""}]},{"id":"wa-1796193166636","name":"عجمي","isGroup":false,"members":["عجمي","سعد (أنا)"],"speaker":"عجمي","banned":false,"time":"الآن","avatar":"","avatarColor":"#047857","messages":[{"id":"m-1796313140090","sender":"عجمي","text":"سعودي منو قطوتي ؟","time":"PM 11:01","image":"","video":""},{"id":"m-1796313330758","sender":"سعد (أنا)","text":"اح","time":"PM 110:1","image":"","video":""},{"id":"m-1796313334889","sender":"سعد (أنا)","text":"انا","time":"PM 11:01","image":"","video":""},{"id":"m-1796313376449","sender":"عجمي","text":"شطوري هههههههههه","time":"PM 11:01","image":"","video":""},{"id":"m-1796313388129","sender":"سعد (أنا)","text":"بسالك كم صار سعر المالبورو ؟","time":"PM 11:03","image":"","video":""},{"id":"m-1796313444810","sender":"عجمي","text":"الحين بدينار","time":"PM 11:04","image":"","video":""},{"id":"m-1796313469600","sender":"عجمي","text":"في يناير يقولون بيصير بدينارين","time":"PM 11:04","image":"","video":""}]},{"id":"wa-1796193130147","name":"موداتي سر سعادتي 💕💓💞","isGroup":true,"members":["سعد (أنا)","لاتي","غاليه","عجمي","جمانه","طيف","تركي","جبران","عواش","سلوى","ستوفا"],"memberColors":{"لاتي":"#f472b6","غاليه":"#fbbf24","عجمي":"#34d399","جمانه":"#a78bfa","طيف":"#fb923c","تركي":"#38bdf8","جبران":"#22d3ee","عواش":"#f87171","سلوى":"#a3e635","ستوفا":"#e879f9"},"speaker":"ستوفا","banned":false,"time":"الآن","avatar":"","avatarColor":"#1d4ed8","messages":[]}]},"snapchat":{"tab":"chats","profile":{"displayName":"سعد 🎀","username":"Sosoalcute","score":"100.00","avatar":""},"stories":[{"id":"st-1","title":"قصتي","caption":"","type":"photo","url":""}],"memories":[],"friends":[{"id":"sn-1796193327393","name":"ماجي","username":"MAGGI","streak":297,"timeAgo":"الآن","avatar":"","avatarColor":"#059669","snap":{"type":"photo","url":"","caption":"","opened":true}},{"id":"sn-1","name":"دحوم","username":"Dahom","streak":505,"timeAgo":"منذ ٥ د","avatar":"","avatarColor":"#d97706","snap":{"type":"photo","url":"","caption":"","opened":false}},{"id":"sn-2","name":"عجمي","username":"ajmi","streak":101,"timeAgo":"منذ ٢٠ د","avatar":"","avatarColor":"#4f46e5","snap":{"type":"photo","url":"","caption":"","opened":true}}]},"instagram":{"tab":"grid","followingCount":28,"followersCount":86,"profile":{"displayName":"SA","username":"nvrrf","verified":true,"bio":"❤️‍🩹","link":"","avatar":""},"stories":[],"posts":[]},"twitter":{"tab":"posts","following":279,"followers":83,"profile":{"name":"Saad","handle":"@_evdd","verified":true,"bio":"#Abdu","link":"","banner":"","avatar":""},"tweets":[{"id":"tw-1796313555533","text":"اللهم صل وسلم على نبينا محمد 🤍","time":"22/11/2024","replies":0,"retweets":0,"likes":5,"views":"8.2k","image":""},{"id":"tw-2","text":"بنانا بودنق آخر الليل يعدل المزاج 🍌✨","time":"١٠ د","replies":8,"retweets":12,"likes":184,"views":"2.8K","image":""}]},"phone":{"tab":"recents","filter":"all","calls":[{"id":"c-1","contact":"الوالدة","label":"جوال","type":"missed","time":"11:35 م"},{"id":"c-2","contact":"الوالدة","label":"جوال","type":"missed","time":"11:30 م"},{"id":"c-3","contact":"الوالدة","label":"جوال","type":"missed","time":"11:25 م"},{"id":"c-4","contact":"❤️","label":"جوال","type":"incoming","time":"11:10 م"}],"contacts":[{"id":"ct-1","name":"الوالدة","label":"جوال","phone":"0500000001"},{"id":"ct-2","name":"❤️","label":"جوال","phone":"0500000002"},{"id":"ct-3","name":"ابو عزوز","label":"جوال","phone":"0500000003"},{"id":"ct-4","name":"عجمي","label":"جوال","phone":"0500000004"}],"favorites":[{"id":"fav-1","name":"الوالدة","label":"جوال"},{"id":"fav-2","name":"❤️","label":"جوال"}]},"photos":{"items":[]}};
     const EMBEDDED_SAVED_AT = 0;
+    const READ_ONLY = false;
     const DB_NAME = 'saad_iphone_sim_db';
     const DB_VERSION = 1;
     const MEDIA_REF = 'idbmedia:';
@@ -3038,6 +3039,7 @@ document.addEventListener('click',function(event){
     }
 
     async function persistNow() {
+      if (READ_ONLY) return;
       if (_saving) { _savePending = true; return; }
       _saving = true;
       _dirty = false;
@@ -3100,12 +3102,14 @@ document.addEventListener('click',function(event){
     }
 
     function saveState() {
+      if (READ_ONLY) return;
       _dirty = true;
       clearTimeout(_saveTimer);
       _saveTimer = setTimeout(persistNow, 250);
     }
 
     function flushSaveNow() {
+      if (READ_ONLY) return;
       clearTimeout(_saveTimer);
       persistNow();
     }
@@ -3159,6 +3163,7 @@ document.addEventListener('click',function(event){
     }
 
     async function loadPersistedState() {
+      if (READ_ONLY) return; // public copy: always shows the embedded data, never touches visitor storage
       let record = null;
       try { record = await idbGet('state', 'main'); } catch (e) {}
       if (!record || !record.data) {
@@ -6095,6 +6100,7 @@ document.addEventListener('click',function(event){
 
     // If another tab/window saved newer data, adopt it so an old open tab can never overwrite newer work
     async function syncFromOtherTab() {
+      if (READ_ONLY) return;
       try {
         if (_saving || _dirty) return;
         const rec = await idbGet('state', 'main');
@@ -6161,7 +6167,7 @@ document.addEventListener('click',function(event){
       return '<!DOCTYPE html>\n' + document.documentElement.outerHTML;
     }
 
-    async function buildStandaloneHtmlFile() {
+    async function buildStandaloneHtmlFile(readOnlyCopy) {
       const exported = await getLatestStateForExport();
       const serializedState = JSON.stringify(exported).replace(/</g, '\\u003c');
       const docHtml = await getPristinePageSource();
@@ -6171,16 +6177,29 @@ document.addEventListener('click',function(event){
       if (a2 < 0) throw new Error('end marker not found');
       let out = docHtml.slice(0, a1) + 'const EMBEDDED_STATE = ' + serializedState + docHtml.slice(a2);
       out = out.replace(/const EMBEDDED_SAVED_AT = \d+;/, () => 'const EMBEDDED_SAVED_AT = ' + Date.now() + ';');
+      out = out.replace(/const READ_ONLY = (?:true|false);/, () => 'const READ_ONLY = ' + (readOnlyCopy ? 'true' : 'false') + ';');
       return new Blob([out], { type: 'text/html;charset=utf-8' });
     }
 
-    function exportFileName() {
+    function exportFileName(readOnlyCopy) {
       const d = new Date();
       const pad = (n) => String(n).padStart(2, '0');
-      return 'saad-iphone-' + d.getFullYear() + pad(d.getMonth() + 1) + pad(d.getDate()) + '-' + pad(d.getHours()) + pad(d.getMinutes()) + '.html';
+      return (readOnlyCopy ? 'saad-iphone-PUBLIC-' : 'saad-iphone-') + d.getFullYear() + pad(d.getMonth() + 1) + pad(d.getDate()) + '-' + pad(d.getHours()) + pad(d.getMinutes()) + '.html';
     }
 
-    async function downloadStandaloneSnapshot() {
+    function downloadStandaloneSnapshot() {
+      openModal(`
+        <div class="modal-title">حفظ نسخة HTML</div>
+        <div style="text-align:center;font-size:14px;line-height:1.8;padding:8px 4px;">اختر نوع النسخة:<br>• <b>نسخة كاملة</b>: نسخة احتياطية قابلة للتعديل.<br>• <b>نسخة عامة</b>: للقراءة فقط، تصلح للنشر لأصدقائك.</div>
+        <div class="modal-actions">
+          <button type="button" class="btn-primary" onclick="runStandaloneExport(false)">نسخة كاملة (احتياطية)</button>
+          <button type="button" class="btn-secondary" onclick="runStandaloneExport(true)">نسخة عامة (للقراءة فقط)</button>
+          <button type="button" class="btn-secondary" onclick="closeModal()">إغلاق</button>
+        </div>
+      `);
+    }
+
+    async function runStandaloneExport(readOnlyCopy) {
       openModal(`
         <div class="modal-title">حفظ نسخة HTML</div>
         <div id="exportStatus" style="text-align:center;font-size:14px;line-height:1.8;padding:8px 4px;">جاري تجهيز الملف... قد يستغرق ذلك بعض الوقت إذا كانت هناك صور أو فيديوهات كبيرة.</div>
@@ -6189,16 +6208,16 @@ document.addEventListener('click',function(event){
         </div>
       `);
       try {
-        const blob = await buildStandaloneHtmlFile();
+        const blob = await buildStandaloneHtmlFile(!!readOnlyCopy);
         if (_exportUrl) { try { URL.revokeObjectURL(_exportUrl); } catch (e) {} }
         _exportUrl = URL.createObjectURL(blob);
-        const fname = exportFileName();
+        const fname = exportFileName(!!readOnlyCopy);
         try { _exportFile = new File([blob], fname, { type: 'text/html' }); } catch (e) { _exportFile = null; }
         const status = document.getElementById('exportStatus');
         const actions = document.getElementById('exportActions');
         if (!status || !actions) return;
         const mb = (blob.size / 1048576).toFixed(1);
-        status.textContent = 'الملف جاهز (' + mb + ' MB). اضغط الزر أدناه لحفظه.';
+        status.textContent = 'الملف جاهز (' + mb + ' MB). ' + (readOnlyCopy ? 'هذه نسخة عامة للقراءة فقط. ' : '') + 'اضغط الزر أدناه لحفظه.' + (blob.size > 90 * 1048576 ? ' تنبيه: الحجم كبير، GitHub لا يقبل رفع ملف أكبر من 100 MB.' : '');
         actions.innerHTML = '';
         const canShare = !!(_exportFile && navigator.canShare && navigator.canShare({ files: [_exportFile] }) && navigator.share);
         if (canShare) {
@@ -6292,7 +6311,59 @@ document.addEventListener('click',function(event){
       }
     }
 
+
+    /* ==================== READ-ONLY GUARD (public copy only) ==================== */
+    const RO_BLOCKED = /(?:^|[^\w.])(?:delete|save|add|edit|remove|change|confirm|send|toggleTweetLike|toggleWaBlock|handle(?!AppBack)|openAdd|openEdit|openSend|openWaAttachMenu|openPhoneSettingsModal|selectGroupSpeaker|syncSnapProfile|resetWallpaper|resetAllPhoneData|logQuickCall|pickAlbumItemForIgStory)\w*\s*\(/;
+
+    function roIsBlockedAttr(el, type) {
+      const code = el.getAttribute && el.getAttribute('on' + type);
+      return !!(code && RO_BLOCKED.test(code));
+    }
+
+    function installReadOnlyGuard() {
+      const types = ['click', 'change', 'input', 'keydown', 'keyup', 'keypress', 'submit'];
+      types.forEach((type) => {
+        document.addEventListener(type, (e) => {
+          let blocked = false;
+          let el = e.target;
+          if (el && el.nodeType === 1) {
+            if (type === 'click' || type === 'change' || type === 'input') {
+              if (el.matches && el.matches('input[type="file"]')) blocked = true;
+              const lab = el.closest && el.closest('label');
+              if (lab && (lab.querySelector('input[type="file"]') ||
+                  (lab.htmlFor && document.getElementById(lab.htmlFor) && document.getElementById(lab.htmlFor).type === 'file'))) blocked = true;
+            }
+            while (!blocked && el && el.nodeType === 1) {
+              if (roIsBlockedAttr(el, type)) blocked = true;
+              el = el.parentElement;
+            }
+          }
+          if (blocked) {
+            e.preventDefault();
+            e.stopImmediatePropagation();
+            if (type === 'click' || type === 'change') showStorageToast('نسخة للقراءة فقط — لا يمكن التعديل');
+          }
+        }, true);
+      });
+      // Fields that would save typed text become read-only
+      const lockFields = (root) => {
+        try {
+          root.querySelectorAll('input, textarea, select').forEach((f) => {
+            if (f.type === 'file') { f.disabled = true; return; }
+            if (roIsBlockedAttr(f, 'input') || roIsBlockedAttr(f, 'change') || roIsBlockedAttr(f, 'keydown')) {
+              f.readOnly = true;
+            }
+          });
+        } catch (e) {}
+      };
+      lockFields(document);
+      new MutationObserver((muts) => {
+        muts.forEach((m) => m.addedNodes.forEach((n) => { if (n.nodeType === 1) lockFields(n); }));
+      }).observe(document.body, { childList: true, subtree: true });
+    }
+
     function initPhoneSimulation() {
+      if (READ_ONLY) installReadOnlyGuard();
       bindGlobalClickDelegation();
       applyWallpaper();
       renderHomeApps();
