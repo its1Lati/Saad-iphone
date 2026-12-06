@@ -6215,6 +6215,7 @@ document.addEventListener('click',function(event){
         ch.setUint32(20, size, true);
         ch.setUint32(24, size, true);
         ch.setUint16(28, nameBytes.length, true);
+        if (e.name.endsWith('/')) ch.setUint32(38, 0x10, true);
         ch.setUint32(42, offset, true);
         central.push(ch.buffer, nameBytes);
         offset += 30 + nameBytes.length + size;
@@ -6244,15 +6245,41 @@ document.addEventListener('click',function(event){
       return map[t] || 'bin';
     }
 
+    async function sniffMediaExt(blob) {
+      try {
+        const b = new Uint8Array(await blob.slice(0, 16).arrayBuffer());
+        const asc = (a, z) => String.fromCharCode.apply(null, Array.from(b.slice(a, z)));
+        if (b[0] === 0xFF && b[1] === 0xD8 && b[2] === 0xFF) return 'jpg';
+        if (b[0] === 0x89 && asc(1, 4) === 'PNG') return 'png';
+        if (asc(0, 4) === 'GIF8') return 'gif';
+        if (asc(0, 4) === 'RIFF' && asc(8, 12) === 'WEBP') return 'webp';
+        if (asc(0, 4) === 'RIFF' && asc(8, 12) === 'WAVE') return 'wav';
+        if (b[0] === 0x1A && b[1] === 0x45 && b[2] === 0xDF && b[3] === 0xA3) return 'webm';
+        if (asc(0, 4) === 'OggS') return 'ogg';
+        if (asc(0, 3) === 'ID3' || (b[0] === 0xFF && (b[1] & 0xE0) === 0xE0)) return 'mp3';
+        if (asc(4, 8) === 'ftyp') {
+          const brand = asc(8, 12);
+          if (brand === 'qt  ') return 'mov';
+          if (/^(heic|heix|hevc|hevx|mif1|msf1)$/.test(brand)) return 'heic';
+          if (brand === 'avif') return 'avif';
+          if (brand === 'M4A ') return 'm4a';
+          if (brand === 'M4V ') return 'm4v';
+          return 'mp4';
+        }
+      } catch (e) {}
+      return null;
+    }
+
     function makeMediaCollector() {
       const byId = new Map();   // id -> path
       const files = [];         // {name, blob}
       return {
         files,
-        add(id, blob) {
+        async add(id, blob) {
           if (byId.has(id)) return byId.get(id);
-          const safe = String(id).replace(/[^A-Za-z0-9_-]/g, '');
-          const path = 'media/' + safe + '.' + mediaExtFor(blob);
+          const safe = String(id).replace(/[^A-Za-z0-9_-]/g, '').toLowerCase();
+          const ext = (await sniffMediaExt(blob)) || mediaExtFor(blob);
+          const path = 'media/' + safe + '.' + ext;
           byId.set(id, path);
           files.push({ name: path, blob });
           return path;
@@ -6266,20 +6293,20 @@ document.addEventListener('click',function(event){
           const key = node.slice(MEDIA_REF.length);
           try {
             const blob = await idbGet('media', key);
-            return blob ? collector.add(key, blob) : '';
+            return blob ? await collector.add(key, blob) : '';
           } catch (e) { return ''; }
         }
         if (node.startsWith('blob:')) {
           try {
             const id = _blobUrlToKey.get(node) || ('b' + node.slice(-12));
             const blob = await (await fetch(node)).blob();
-            return collector.add(id, blob);
+            return await collector.add(id, blob);
           } catch (e) { return ''; }
         }
         if (node.startsWith('data:') && node.length > MEDIA_MIN_LEN) {
           let id = _dataUrlToKey.get(node);
           if (!id) id = newMediaKey();
-          try { return collector.add(id, dataUrlToBlob(node)); } catch (e) { return node; }
+          try { return await collector.add(id, dataUrlToBlob(node)); } catch (e) { return node; }
         }
         return node;
       }
@@ -6329,7 +6356,9 @@ document.addEventListener('click',function(event){
         out = out.replace(/const EMBEDDED_SAVED_AT = \d+;/, () => 'const EMBEDDED_SAVED_AT = ' + Date.now() + ';');
         out = out.replace(/const READ_ONLY = (?:true|false);/, () => 'const READ_ONLY = true;');
         const htmlBlob = new Blob([out], { type: 'text/html;charset=utf-8' });
-        const entries = [{ name: 'index.html', blob: htmlBlob }, ...collector.files];
+        const entries = [{ name: 'index.html', blob: htmlBlob }];
+        if (collector.files.length) entries.push({ name: 'media/', blob: new Blob([]) });
+        entries.push(...collector.files);
         const zip = await buildZipBlob(entries, (i, n) => { if (i % 5 === 0 || i === n) setStatus('جاري تجميع الملفات ' + i + ' / ' + n); });
 
         if (_exportUrl) { try { URL.revokeObjectURL(_exportUrl); } catch (e) {} }
@@ -6590,8 +6619,93 @@ document.addEventListener('click',function(event){
       }).observe(document.body, { childList: true, subtree: true });
     }
 
+
+    /* ==================== PUBLIC COPY: media path resolver / diagnostics ==================== */
+    function collectMediaPaths(node, out) {
+      if (typeof node === 'string') { if (/^(?:\.\/)?media\//.test(node)) out.add(node); }
+      else if (Array.isArray(node)) node.forEach((n) => collectMediaPaths(n, out));
+      else if (node && typeof node === 'object') Object.keys(node).forEach((k) => collectMediaPaths(node[k], out));
+      return out;
+    }
+
+    function rewriteMediaPaths(node, fn) {
+      if (Array.isArray(node)) { for (let i = 0; i < node.length; i++) node[i] = typeof node[i] === 'string' ? fn(node[i]) : (rewriteMediaPaths(node[i], fn), node[i]); }
+      else if (node && typeof node === 'object') { Object.keys(node).forEach((k) => { node[k] = typeof node[k] === 'string' ? fn(node[k]) : (rewriteMediaPaths(node[k], fn), node[k]); }); }
+    }
+
+    async function probeUrl(url) {
+      const ctl = new AbortController();
+      const t = setTimeout(() => ctl.abort(), 6000);
+      try {
+        let r = await fetch(url, { method: 'HEAD', cache: 'no-store', signal: ctl.signal });
+        if (!r.ok && r.status === 405) r = await fetch(url, { method: 'GET', headers: { Range: 'bytes=0-0' }, cache: 'no-store', signal: ctl.signal });
+        return { ok: r.ok, status: r.status, type: r.headers.get('content-type') || '' };
+      } catch (e) { return { ok: false, status: 0, type: '' }; }
+      finally { clearTimeout(t); }
+    }
+
+    // If the files were uploaded flat (next to index.html) instead of inside media/, adapt automatically
+    async function resolveMediaLayout() {
+      try {
+        if (location.protocol === 'file:') return;
+        const paths = Array.from(collectMediaPaths(state, new Set()));
+        if (!paths.length) return;
+        const first = await probeUrl(paths[0]);
+        if (first.ok) return;
+        const flatFirst = await probeUrl(paths[0].replace(/^(?:\.\/)?media\//, ''));
+        if (flatFirst.ok) rewriteMediaPaths(state, (v) => v.replace(/^(?:\.\/)?media\//, ''));
+      } catch (e) {}
+    }
+
+    async function runMediaCheck() {
+      try {
+        const paths = Array.from(collectMediaPaths(state, new Set()));
+        openModal('<div class="modal-title">فحص ملفات الوسائط</div><div id="mediaCheckBody" style="font-size:13px;line-height:1.8;padding:6px 4px;direction:rtl;text-align:right;">جاري الفحص...</div><div class="modal-actions"><button type="button" class="btn-secondary" onclick="closeModal()">إغلاق</button></div>');
+        const missing = [];
+        const wrongType = [];
+        let ok = 0;
+        let idx = 0;
+        const worker = async () => {
+          while (idx < paths.length) {
+            const pth = paths[idx++];
+            const r = await probeUrl(pth);
+            if (!r.ok) missing.push(pth + ' (' + r.status + ')');
+            else {
+              ok++;
+              if (/octet-stream|text\/html/i.test(r.type)) wrongType.push(pth + ' (' + r.type + ')');
+            }
+          }
+        };
+        await Promise.all([worker(), worker(), worker(), worker()]);
+        const body = document.getElementById('mediaCheckBody');
+        if (body) {
+          const esc = (t) => String(t).replace(/[&<>]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' }[c]));
+          body.innerHTML = 'عدد الملفات المطلوبة: ' + paths.length + '<br>الموجودة: ' + ok + '<br>المفقودة: ' + missing.length +
+            (missing.length ? '<br><span dir="ltr" style="display:block;text-align:left;font-size:11px;word-break:break-all;">' + missing.slice(0, 6).map(esc).join('<br>') + (missing.length > 6 ? '<br>...' : '') + '</span>' : '') +
+            (wrongType.length ? '<br>ملفات بنوع غير صحيح: ' + wrongType.length + '<br><span dir="ltr" style="display:block;text-align:left;font-size:11px;word-break:break-all;">' + wrongType.slice(0, 4).map(esc).join('<br>') + '</span>' : '') +
+            (!missing.length && !wrongType.length ? '<br>كل الملفات سليمة.' : '');
+        }
+      } catch (e) {}
+    }
+
+    function installMediaRetry() {
+      document.addEventListener('error', (e) => {
+        const t = e.target;
+        if (!t || !t.tagName || !/^(IMG|VIDEO|AUDIO|SOURCE)$/.test(t.tagName)) return;
+        const src = t.getAttribute('src') || '';
+        if (!src || /^(data:|blob:)/.test(src) || t.dataset.mediaRetry) return;
+        t.dataset.mediaRetry = '1';
+        setTimeout(() => {
+          try {
+            t.setAttribute('src', src + (src.indexOf('?') >= 0 ? '&' : '?') + 'r=' + Date.now());
+            if (t.load && t.tagName !== 'IMG') t.load();
+          } catch (err) {}
+        }, 1500);
+      }, true);
+    }
+
     function initPhoneSimulation() {
-      if (READ_ONLY) installReadOnlyGuard();
+      if (READ_ONLY) { installReadOnlyGuard(); installMediaRetry(); if (location.hash === '#check') setTimeout(runMediaCheck, 1200); }
       bindGlobalClickDelegation();
       applyWallpaper();
       renderHomeApps();
@@ -6626,7 +6740,9 @@ document.addEventListener('click',function(event){
       let started = false;
       const go = () => { if (started) return; started = true; initPhoneSimulation(); };
       const timeout = new Promise((r) => setTimeout(r, 8000));
-      Promise.race([loadPersistedState().catch((e) => console.error(e)), timeout]).then(go, go);
+      Promise.race([loadPersistedState().catch((e) => console.error(e)), timeout])
+        .then(() => (READ_ONLY ? Promise.race([resolveMediaLayout(), new Promise((r) => setTimeout(r, 7000))]) : null))
+        .then(go, go);
     }
     if (document.readyState === 'loading') {
       document.addEventListener('DOMContentLoaded', bootAfterLoad);
